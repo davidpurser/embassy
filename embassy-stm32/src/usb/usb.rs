@@ -638,9 +638,10 @@ impl<'d, T: Instance> driver::Bus for Bus<'d, T> {
             Direction::In => {
                 loop {
                     let r = reg.read();
-                    match r.stat_tx() {
-                        Stat::DISABLED => break, // if disabled, stall does nothing.
-                        Stat::STALL => break,    // done!
+                    match (r.stat_tx(), stalled) {
+                        (Stat::DISABLED, _) => break, // if disabled, stall does nothing.
+                        (Stat::STALL, true) => break, // stall desired and already set; done!
+                        (Stat::NAK, false) => break, // clear-stall desired and already clear; done!
                         _ => {
                             let want_stat = match stalled {
                                 false => Stat::NAK,
@@ -657,9 +658,10 @@ impl<'d, T: Instance> driver::Bus for Bus<'d, T> {
             Direction::Out => {
                 loop {
                     let r = reg.read();
-                    match r.stat_rx() {
-                        Stat::DISABLED => break, // if disabled, stall does nothing.
-                        Stat::STALL => break,    // done!
+                    match (r.stat_rx(), stalled) {
+                        (Stat::DISABLED, _) => break, // if disabled, stall does nothing.
+                        (Stat::STALL, true) => break, // stall desired and already set; done!
+                        (Stat::VALID, false) => break, // clear-stall desired and already clear; done!
                         _ => {
                             let want_stat = match stalled {
                                 false => Stat::VALID,
