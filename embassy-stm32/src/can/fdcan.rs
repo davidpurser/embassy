@@ -325,10 +325,11 @@ impl<'d> Can<'d> {
                 s.borrow_mut().tx_mode.register(cx.waker());
             });
 
-            if idx > 3 {
+            // TXBRP has TX_FIFO_MAX (3) request-pending bits and `trp` takes
+            // the buffer index (it shifts internally), so pass `idx` raw.
+            if idx >= 3 {
                 panic!("Bad mailbox");
             }
-            let idx = 1 << idx;
             if !self.info.regs.regs.txbrp().read().trp(idx) {
                 return Poll::Ready(());
             }
